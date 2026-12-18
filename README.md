@@ -32,7 +32,7 @@ flowchart TB
   MEASURE -. performance and LTV .-> ACQUIRE
 
   CONNECT[[Connect: custom MCP servers for analytics, tags and ads]]
-  GOVERN[[Govern: permission tiers, shadow mode, single writer, approval gates]]
+  GOVERN[[Govern: permission levels, shadow mode, single writer, approval gates]]
   OPERATE --- CONNECT
   CONNECT --- GOVERN
 ```
@@ -52,7 +52,7 @@ flowchart TB
 
 Agents are fast and confident, and they are confident when they are wrong too. So every team runs under the same rules. The details are in [docs/guardrails.md](docs/guardrails.md).
 
-1. **Permission tiers.** T0 reads and proposes. T1 writes only to fields, notes and tasks the agent owns. T2 changes shared data, and only through a batch a human approved. T3 (delete, merge, message a customer, publish, change budgets or consent) is never done by an agent.
+1. **Permission levels.** Most agents read and propose. Some write only to fields, notes and tasks they own. Shared data changes only through a batch a human approved. Human-only actions (delete, merge, message a customer, publish, change budgets or consent) are never done by an agent.
 2. **Shadow mode first.** A new agent only logs what it would do, next to what the human actually decided. It earns write access when the two agree often enough.
 3. **One writer.** Agents that find problems do not fix them. A single executor applies approved changes, so there is exactly one place where writes happen.
 4. **Scripts compute, LLMs explain.** Numbers come from queries and scripts. The model reads them and explains what they mean. It never estimates a count.
@@ -73,7 +73,7 @@ More in [docs/mcp-design.md](docs/mcp-design.md).
 ## How a new agent gets built
 
 1. **Pick the simplest layer.** If a fixed rule in the CRM or a workflow can do it, there is no agent. Judgment on a schedule gets a scheduled agent. Several independent jobs that end in one decision get an orchestrated run.
-2. **The spec is the prompt.** Each agent is one reviewed file: purpose, inputs, allowed writes per tier, outputs, when to stop and ask, and how its shadow period is measured.
+2. **The spec is the prompt.** Each agent is one reviewed file: purpose, inputs, allowed writes per permission level, outputs, when to stop and ask, and how its shadow period is measured.
 3. **Roll out in stages.** Created disabled, run by hand a few times, then shadow mode, then promotion.
 
 More in [docs/operating-model.md](docs/operating-model.md).

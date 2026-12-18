@@ -6,14 +6,14 @@ Every team in the stack follows this model. The individual repos show how each t
 
 An agent returns its mistakes in the same confident tone as its findings. One wrong batch can move hundreds of CRM records, publish a page in the wrong language or shift ad budget. I did not want safety to depend on each prompt being perfect, so the rules sit in layers: what each agent is allowed to call, what a hook blocks, what a human approves, and what gets logged.
 
-## 1. Permission tiers
+## 1. Permission levels
 
-| Tier | What the agent may do | Approval |
+| Level | What the agent may do | Approval |
 |---|---|---|
-| **T0** | Read, report, propose | None |
-| **T1** | Write to fields it owns (an `ai_*` prefix), add notes, create tasks | None after shadow mode, with a cap per run. More than the cap needs approval |
-| **T2** | Change shared data: lifecycle stage, owner, deal stage, amount, country, language, associations | A human approves the batch every time |
-| **T3** | Delete or merge records, send anything to a customer, publish a website or tag container, change ad budgets or campaigns, change consent | **Never by an agent.** The agent lists it, a human does it |
+| **Read** | Read, report, propose | None |
+| **Own** | Write to fields it owns (an `ai_*` prefix), add notes, create tasks | None after shadow mode, with a cap per run. More than the cap needs approval |
+| **Shared** | Change shared data: lifecycle stage, owner, deal stage, amount, country, language, associations | A human approves the batch every time |
+| **Human-only** | Delete or merge records, send anything to a customer, publish a website or tag container, change ad budgets or campaigns, change consent | **Never by an agent.** The agent lists it, a human does it |
 
 Agent-owned fields carry their own prefix so they are easy to filter, report on and remove if an agent is retired.
 
@@ -24,14 +24,14 @@ stateDiagram-v2
   [*] --> Disabled: spec written
   Disabled --> Shadow: three manual test runs look right
   Shadow --> Shadow: logs proposals next to human decisions
-  Shadow --> Suggest: agreement at or above 85% and zero T3 attempts
+  Shadow --> Suggest: agreement at or above 85% and zero human-only attempts
   Suggest --> AutoWrite: humans accept suggestions consistently
   AutoWrite --> Shadow: two misses in review
   Shadow --> Paused: spec needs a rewrite
 ```
 
 - **Shadow:** the agent writes only its run log. Every proposal sits next to what the human actually did.
-- **Promotion:** at least two weeks in shadow, enough decisions to judge, agreement at 85% or higher, and no attempt at a T3 action.
+- **Promotion:** at least two weeks in shadow, enough decisions to judge, agreement at 85% or higher, and no attempt at a human-only action.
 - **Demotion:** an agent that misses twice in the monthly review goes back to shadow or is paused.
 
 ## 3. One writer
@@ -84,18 +84,18 @@ Approval lives in one place (the orchestrator), and the subagent keeps its conte
 | Layer | What it stops |
 |---|---|
 | Tool list per agent | An agent cannot call a write tool it was not given |
-| Prompt rules | The agent knows its tier, its scope and when to stop |
+| Prompt rules | The agent knows its permission level, its scope and when to stop |
 | Pre-tool hook | Blocks writes by the wrong role, printing secrets, git commits and recursive deletes |
 | Deny rules for headless runs | Hooks defined in agent files do not run in non-interactive sessions, so scheduled runs start with explicit deny rules |
 | Server-side limits | The MCP servers enforce dry run by default, a kill switch and caps (see [mcp-design.md](mcp-design.md)) |
-| Human gate | Nothing in T2 is applied without approval, nothing in T3 is done by an agent |
+| Human gate | No shared-data change is applied without approval, no human-only action is done by an agent |
 
 ## 8. Stop conditions
 
 Every agent stops and returns early when:
 - a count moves more than 50% against the last log for the same check,
 - every query errors or comes back empty,
-- the job would need a T3 action or another agent's write surface,
+- the job would need a human-only action or another agent's write surface,
 - the record was last written by a system that will overwrite the change.
 
 A run always ends with one status line: `ok`, `proposals only`, `stopped: <reason>` or `failed: <error>`. Silence is not success: the weekly report lists the last successful run of every agent.

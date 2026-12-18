@@ -22,7 +22,7 @@ Each agent is a single file, reviewed in git. The schedule points to the file in
 | Owner and reviewer | Who reads the output, who approves changes |
 | Layer and trigger | Scheduled, orchestrated or on demand |
 | Inputs | Servers and files it reads |
-| Allowed writes | Exact fields, objects and files, with the tier of each |
+| Allowed writes | Exact fields, objects and files, with the permission level of each |
 | Output | Run log, note, task, report, draft pull request |
 | Stop and ask | Conditions that pause the run |
 | Shadow mode | Start date and how agreement is measured |
@@ -41,8 +41,8 @@ Model versions are pinned to exact IDs, not aliases, so an upgrade is a delibera
 
 1. Write the spec.
 2. Create the schedule disabled. Run it by hand three times and read the logs.
-3. Shadow mode: T0 only, every proposal logged next to the human decision.
-4. Promote to T1 when agreement is high enough and there were no T3 attempts.
+3. Shadow mode: read and propose only, every proposal logged next to the human decision.
+4. Promote to writing its own fields when agreement is high enough and there were no human-only attempts.
 5. Review monthly: acceptance, reverted changes, cost. An agent that misses twice is paused.
 
 ## 5. How a run reports back
@@ -53,7 +53,7 @@ Every subagent ends with the same block, and the orchestrator rejects a return t
 Task: <queue item + one sentence>
 Result: done | partial | stopped: <reason>
 Findings: <at most 7 bullets, with record IDs>
-Batch: <path or none> · <rows> · <tier>
+Batch: <path or none> · <rows> · <permission level>
 Human work: <items only a person can do, or none>
 Needs decision: <questions for the human, or none>
 Next agent: <name and why, or none>
